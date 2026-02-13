@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simulador Futuros — PnL (móvil)</title>
+  <style>
+    :root{
+      --bg:#0b1220;          /* fondo limpio (sin degradados) */
+      --surface:#0f1a30;
+      --surface2:#0c162a;
+      --border:#22304a;
+      --text:#eaf1ff;
+      --muted:#94a3b8;
+
+      --buy:#22c55e;
+      --sell:#ef4444;
+
+      --accent:#60a5fa;
+      --shadow: 0 14px 40px rgba(0,0,0,.38);
+      --r: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background: var(--bg); /* ✅ sin degradado */
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:14px 14px 22px;display:grid;gap:12px}
+
+    header{
+      padding:10px 10px 0;
+      display:flex;flex-direction:column;gap:6px;
+    }
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{color:var(--muted);font-size:12.5px;line-height:1.35}
+
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media (min-width: 920px){ .grid{grid-template-columns: 1fr 1fr} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid var(--border);
+      border-radius:var(--r);
+      box-shadow: var(--shadow);
+      padding:12px;
+    }
+
+    .card h2{
+      margin:0 0 10px;
+      font-size:14px;
+      letter-spacing:.2px;
+    }
+
+    label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+    input, select{
+      width:100%;
+      background:rgba(10,18,35,.75);
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:12px 12px;
+      border-radius:14px;
+      outline:none;
+      font-size:15px;
+      transition: box-shadow .15s ease, border-color .15s ease, transform .05s ease;
+    }
+    input:focus, select:focus{
+      border-color: rgba(96,165,250,.75);
+      box-shadow:0 0 0 3px rgba(96,165,250,.14);
+    }
+    .help{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.35}
+
+    .row{display:grid;grid-template-columns:1fr;gap:10px}
+    @media (min-width: 520px){ .row.two{grid-template-columns:1fr 1fr} }
+
+    /* ✅ Botones Buy/Sell con colores claros */
+    .seg{
+      display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    }
+    .seg button{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.02);
+      color:var(--text);
+      padding:12px 10px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:900;
+      font-size:14px;
+      transition: transform .05s ease, filter .15s ease, background .15s ease, border-color .15s ease;
+    }
+    .seg button:active{transform:scale(.99)}
+    .seg button.buy.active{
+      border-color: rgba(34,197,94,.85);
+      background: rgba(34,197,94,.18);
+      box-shadow: 0 0 0 3px rgba(34,197,94,.10) inset;
+    }
+    .seg button.sell.active{
+      border-color: rgba(239,68,68,.85);
+      background: rgba(239,68,68,.16);
+      box-shadow: 0 0 0 3px rgba(239,68,68,.10) inset;
+    }
+    .seg button.buy:not(.active):hover{filter:brightness(1.08)}
+    .seg button.sell:not(.active):hover{filter:brightness(1.08)}
+
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+    .actions button{
+      border:1px solid rgba(148,163,184,.35);
+      background:rgba(148,163,184,.10);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:800;
+    }
+    .actions button:hover{background:rgba(148,163,184,.14)}
+
+    /* Result hero */
+    .hero{
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:12px;
+    }
+    .heroTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+    .k{color:var(--muted);font-size:12px}
+    .v{margin-top:4px;font-size:28px;font-weight:950;letter-spacing:.2px}
+    .v.buy{color:var(--buy)}
+    .v.sell{color:var(--sell)}
+    .meta{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.35}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace}
+
+    /* Scrubber */
+    .scrub{
+      margin-top:12px;
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(0,0,0,.14);
+      padding:12px;
+    }
+    .scrubHdr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .scrubHdr .title{font-weight:950;font-size:13px}
+    .scrubHdr .value{color:var(--muted);font-size:12px}
+
+    /* ✅ slider: ahora SÍ se mueve (appearance) y con track/thumb definidos */
+    input[type="range"]{
+      width:100%;
+      -webkit-appearance:none;
+      appearance:none;
+      height: 38px;
+      background:transparent;
+      border:none;
+      box-shadow:none;
+      padding:0;
+      margin:6px 0 0;
+    }
+    input[type="range"]::-webkit-slider-runnable-track{
+      height:10px;border-radius:999px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(34,48,74,.85);
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      appearance:none;
+      width:26px;height:26px;border-radius:999px;
+      background: rgba(234,241,255,.95);
+      border: 3px solid rgba(96,165,250,.95);
+      margin-top:-9px;
+      box-shadow: 0 10px 20px rgba(0,0,0,.35);
+      cursor:grab;
+    }
+    input[type="range"]:active::-webkit-slider-thumb{cursor:grabbing}
+
+    input[type="range"]::-moz-range-track{
+      height:10px;border-radius:999px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(34,48,74,.85);
+    }
+    input[type="range"]::-moz-range-thumb{
+      width:26px;height:26px;border-radius:999px;
+      background: rgba(234,241,255,.95);
+      border: 3px solid rgba(96,165,250,.95);
+      box-shadow: 0 10px 20px rgba(0,0,0,.35);
+      cursor:grab;
+    }
+
+    /* ✅ barra visual LIQ -> OBJ con marcas */
+    .bar{
+      margin-top:10px;
+      border:1px solid rgba(34,48,74,.9);
+      background: rgba(0,0,0,.20);
+      border-radius:999px;
+      height:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .barFill{
+      position:absolute;left:0;top:0;bottom:0;
+      width:0%;
+      background: linear-gradient(90deg, rgba(239,68,68,.85), rgba(96,165,250,.35), rgba(34,197,94,.85));
+    }
+    .mark{
+      position:absolute;top:-6px;
+      width:2px;height:26px;
+      background: rgba(234,241,255,.55);
+      opacity:.9;
+    }
+    .markLabel{
+      position:absolute;top:20px;
+      transform:translateX(-50%);
+      font-size:11px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+
+    .miniGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .mini{
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:10px;
+    }
+    .mini .t{color:var(--muted);font-size:12px}
+    .mini .vv{margin-top:4px;font-size:16px;font-weight:950}
+    .mini .vv.buy{color:var(--buy)}
+    .mini .vv.sell{color:var(--sell)}
+    .note{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.35}
+
+    details.config{
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:10px 12px;
+      margin-top:10px;
+    }
+    details.config summary{
+      cursor:pointer;color:var(--muted);font-size:13px;list-style:none;
+      display:flex;align-items:center;justify-content:space-between;gap:10px
+    }
+    details.config summary::-webkit-details-marker{display:none}
+    .chev{
+      width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+      transform: rotate(-45deg);
+      margin-top:2px;
+      transition: transform .15s ease;
+    }
+    details[open] .chev{transform: rotate(45deg)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Simulador de Futuros — PnL (móvil)</h1>
+      <div class="sub">
+        En móvil, el “mejor gráfico” suele ser un <b>slider</b>: arrastras el precio y ves PnL y ROE al instante.
+        Lo avanzado está en <b>Configuración</b>.
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- INPUTS -->
+      <div class="card">
+        <h2>Datos principales</h2>
+
+        <div class="row">
+          <div>
+            <label>Tipo</label>
+            <div class="seg">
+              <button id="btnLong" class="buy active" type="button">Buy / Long</button>
+              <button id="btnShort" class="sell" type="button">Sell / Short</button>
+            </div>
+            <div class="help">Long gana si sube. Short gana si baja.</div>
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="entry">Entrada</label>
+            <input id="entry" inputmode="decimal" type="number" step="0.01" value="50000" />
+          </div>
+          <div>
+            <label for="target">Objetivo</label>
+            <input id="target" inputmode="decimal" type="number" step="0.01" value="52000" />
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="margin">Margen (USDT)</label>
+            <input id="margin" inputmode="decimal" type="number" step="0.01" value="100" />
+          </div>
+          <div>
+            <label for="lev">Apalancamiento (x)</label>
+            <input id="lev" inputmode="numeric" type="number" min="1" step="1" value="10" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnReset" type="button">Reset</button>
+        </div>
+
+        <details class="config">
+          <summary>
+            <span style="display:flex;align-items:center;gap:10px"><span class="chev"></span><b>Configuración</b> (opcional)</span>
+            <span style="font-size:11px;color:var(--muted)">fees / funding / MMR</span>
+          </summary>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="marginMode">Modo margen</label>
+              <select id="marginMode">
+                <option value="isolated">Isolated</option>
+                <option value="cross">Cross (aprox)</option>
+              </select>
+            </div>
+            <div>
+              <label for="buffer">Buffer (USDT)</label>
+              <input id="buffer" inputmode="decimal" type="number" step="0.01" value="0" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="mmr">MMR (rate)</label>
+              <input id="mmr" inputmode="decimal" type="number" step="0.0001" value="0.005" />
+            </div>
+            <div>
+              <label for="slipBps">Slippage (bps por lado)</label>
+              <input id="slipBps" inputmode="numeric" type="number" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="feeMode">Fees modo</label>
+              <select id="feeMode">
+                <option value="taker">Entrada+Salida Taker</option>
+                <option value="maker">Entrada+Salida Maker</option>
+                <option value="mix">Entrada Taker, Salida Maker</option>
+              </select>
+            </div>
+            <div>
+              <label for="takerFee">Taker (%)</label>
+              <input id="takerFee" inputmode="decimal" type="number" step="0.0001" value="0.06" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="makerFee">Maker (%)</label>
+              <input id="makerFee" inputmode="decimal" type="number" step="0.0001" value="0.02" />
+            </div>
+            <div>
+              <label for="holdingH">Holding (horas)</label>
+              <input id="holdingH" inputmode="decimal" type="number" step="0.25" value="8" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="fundInterval">Funding intervalo (h)</label>
+              <select id="fundInterval">
+                <option value="8">8h</option>
+                <option value="4">4h</option>
+                <option value="1">1h</option>
+              </select>
+            </div>
+            <div>
+              <label for="fundRate">Funding por periodo (%)</label>
+              <input id="fundRate" inputmode="decimal" type="number" step="0.0001" value="0.01" />
+            </div>
+          </div>
+
+          <div class="row two" style="margin-top:10px">
+            <div>
+              <label for="fundDir">Funding</label>
+              <select id="fundDir">
+                <option value="pay">Pagas</option>
+                <option value="receive">Recibes</option>
+              </select>
+            </div>
+            <div>
+              <label for="simRangePct">Rango simulación (+/- %)</label>
+              <input id="simRangePct" inputmode="numeric" type="number" min="5" step="1" value="25" />
+            </div>
+          </div>
+
+          <div class="note">⚠️ Aproximación (mark price/tiers pueden variar).</div>
+        </details>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="card">
+        <h2>Resultado</h2>
+
+        <div class="hero">
+          <div class="heroTop">
+            <div>
+              <div class="k">PnL neto esperado (en objetivo)</div>
+              <div class="v" id="pnlTarget">—</div>
+              <div class="meta" id="metaTarget">—</div>
+            </div>
+            <div style="min-width:160px">
+              <div class="k">Liquidación (aprox.)</div>
+              <div class="v" id="liqPrice" style="font-size:22px">—</div>
+              <div class="meta" id="metaLiq">—</div>
+            </div>
+          </div>
+          <div class="meta" id="metaSummary" style="margin-top:10px">—</div>
+        </div>
+
+        <div class="scrub">
+          <div class="scrubHdr">
+            <div class="title">Explorar PnL (arrastra)</div>
+            <div class="value">Precio: <span class="mono" id="simPriceLabel">—</span></div>
+          </div>
+
+          <input id="simPrice" type="range" min="0" max="1000" value="500" />
+
+          <!-- barra LIQ->OBJ -->
+          <div class="bar" aria-label="progreso liquidación a objetivo">
+            <div class="barFill" id="barFill"></div>
+            <div class="mark" id="markLiq" style="left:0%"></div>
+            <div class="mark" id="markEntry" style="left:50%"></div>
+            <div class="mark" id="markTarget" style="left:100%"></div>
+
+            <div class="markLabel" id="labLiq" style="left:0%">LIQ</div>
+            <div class="markLabel" id="labEntry" style="left:50%">ENTRADA</div>
+            <div class="markLabel" id="labTarget" style="left:100%">OBJ</div>
+          </div>
+
+          <div class="miniGrid">
+            <div class="mini">
+              <div class="t">PnL neto (este precio)</div>
+              <div class="vv" id="pnlSim">—</div>
+            </div>
+            <div class="mini">
+              <div class="t">ROE neto (este precio)</div>
+              <div class="vv" id="roeSim">—</div>
+            </div>
+          </div>
+
+          <div class="note" id="simNote">—</div>
+        </div>
+
+        <div class="note" id="fineNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+    const isFiniteNumber = (x)=>Number.isFinite(x) && !Number.isNaN(x);
+    const clamp = (n,min,max)=>Math.min(max,Math.max(min,n));
+    const fmt = (n,d=2)=> isFiniteNumber(n) ? n.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}) : "—";
+    const fmtSignedPct = (p,d=2)=>{
+      if(!isFiniteNumber(p)) return "—";
+      const s = p>=0?"+":"";
+      return s + p.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}) + "%";
+    };
+    const fmtRatePct = (rate,d=2)=>{
+      if(!isFiniteNumber(rate)) return "—";
+      return (rate*100).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}) + "%";
+    };
+    const readNum = (id)=>{
+      const v = parseFloat($(id).value);
+      return isFiniteNumber(v) ? v : NaN;
+    };
+    const feeRateFromMode = (mode, makerPct, takerPct)=>{
+      const maker = makerPct/100;
+      const taker = takerPct/100;
+      if(mode==="maker") return {in:maker, out:maker};
+      if(mode==="mix") return {in:taker, out:maker};
+      return {in:taker, out:taker};
+    };
+
+    // Side state
+    let side = "long";
+    function setSide(next){
+      side = next;
+      $("btnLong").classList.toggle("active", side==="long");
+      $("btnShort").classList.toggle("active", side==="short");
+      renderAll();
+    }
+    $("btnLong").addEventListener("click", ()=>setSide("long"));
+    $("btnShort").addEventListener("click", ()=>setSide("short"));
+
+    // Model
+    function compute(){
+      const entry = readNum("entry");
+      const target = readNum("target");
+      const margin = readNum("margin");
+      const lev = readNum("lev");
+
+      const marginMode = $("marginMode").value;
+      const buffer = Math.max(0, readNum("buffer"));
+      const mmr = readNum("mmr");
+
+      const slipBps = readNum("slipBps");
+      const feeMode = $("feeMode").value;
+      const takerFeePct = readNum("takerFee");
+      const makerFeePct = readNum("makerFee");
+
+      const holdingH = clamp(readNum("holdingH"), 0, 24*365);
+      const fundInterval = parseFloat($("fundInterval").value);
+      const fundRatePct = readNum("fundRate");
+      const fundDir = $("fundDir").value;
+
+      const simRangePct = clamp(readNum("simRangePct"), 5, 200);
+
+      if(!(entry>0) || !(target>0) || !(margin>0) || !(lev>=1) || !(mmr>=0)){
+        return {ok:false, error:"Revisa entrada/objetivo/margen/leverage/MMR."};
+      }
+
+      const notional = margin * lev;
+      const qty = notional / entry;
+
+      const effectiveMargin = (marginMode==="cross") ? (margin + buffer) : margin;
+      const maintMargin = notional * mmr;
+
+      // liquidation approx
+      const delta = (maintMargin - effectiveMargin) / qty;
+      const liqPrice = (side==="long") ? (entry + delta) : (entry - delta);
+      const liqValid = isFiniteNumber(liqPrice) && liqPrice > 0;
+
+      // funding total
+      const periods = (holdingH>0 && fundInterval>0) ? (holdingH / fundInterval) : 0;
+      const fundingAbs = notional * (Math.abs(fundRatePct)/100) * clamp(periods, 0, 1e6);
+      const funding = (fundDir==="pay") ? -fundingAbs : fundingAbs;
+
+      // costs
+      const {in: feeIn, out: feeOut} = feeRateFromMode(feeMode, makerFeePct, takerFeePct);
+      const slipRate = (slipBps/10000);
+
+      function pnlAt(price){
+        const pnlGross = (side==="long") ? qty*(price-entry) : qty*(entry-price);
+        const fees = notional*feeIn + notional*feeOut;
+        const slipCost = notional * slipRate * 2;
+        const pnlNet = pnlGross - fees - slipCost + funding;
+        const roeNet = pnlNet / margin;
+        const movePct = (price/entry - 1)*100;
+        return {pnlNet, roeNet, pnlGross, fees, slipCost, funding, movePct};
+      }
+
+      const atTarget = pnlAt(target);
+
+      // slider bounds: clamp with LIQ and range
+      let minPrice, maxPrice;
+      if(side==="long"){
+        minPrice = liqValid ? Math.max(0.0001, liqPrice) : entry*(1 - simRangePct/100);
+        maxPrice = Math.max(entry*(1 + simRangePct/100), target);
+      } else {
+        maxPrice = liqValid ? Math.max(0.0001, liqPrice) : entry*(1 + simRangePct/100);
+        minPrice = Math.min(entry*(1 - simRangePct/100), target);
+      }
+      if(minPrice <= 0) minPrice = 0.0001;
+      if(maxPrice <= minPrice) maxPrice = minPrice * 1.2;
+
+      return {ok:true, entry,target,margin,lev,notional,qty,liqPrice,liqValid,mmr,marginMode,buffer,funding,periods,
+              minPrice,maxPrice,pnlAt,atTarget, feeIn, feeOut, slipRate, holdingH, fundInterval, fundRatePct, fundDir};
+    }
+
+    // Slider mapping
+    let sliderLock = false;
+    function setSliderToPrice(minPrice, maxPrice, price){
+      const slider = $("simPrice");
+      slider.min = "0";
+      slider.max = "1000";
+      const t = (price - minPrice) / (maxPrice - minPrice);
+      const v = Math.round(clamp(t,0,1) * 1000);
+      sliderLock = true;
+      slider.value = String(v);
+      sliderLock = false;
+    }
+    function sliderToPrice(minPrice, maxPrice){
+      const v = parseInt($("simPrice").value, 10);
+      const t = clamp(v/1000, 0, 1);
+      return minPrice + t*(maxPrice - minPrice);
+    }
+
+    // UI
+    let last = null;
+
+    function setColorClass(el, isProfit){
+      el.classList.remove("buy","sell");
+      el.classList.add(isProfit ? "buy" : "sell");
+    }
+
+    function renderHero(m){
+      const pnl = m.atTarget.pnlNet;
+      const isProfit = pnl >= 0;
+
+      $("pnlTarget").textContent = `${fmt(pnl,2)} USDT`;
+      setColorClass($("pnlTarget"), isProfit);
+
+      $("metaTarget").innerHTML =
+        `ROE: <b class="${isProfit ? "buy" : "sell"}">${fmtRatePct(m.atTarget.roeNet,2)}</b> · ` +
+        `Objetivo: <span class="mono">${fmt(m.target,2)}</span>`;
+
+      $("liqPrice").textContent = m.liqValid ? fmt(m.liqPrice,2) : "—";
+      $("metaLiq").textContent = m.liqValid ? "Límite aprox. del simulador" : "No disponible con estos parámetros";
+
+      $("metaSummary").innerHTML =
+        `Tipo: <b>${side==="long" ? "Buy/Long" : "Sell/Short"}</b> · ` +
+        `Entrada: <span class="mono">${fmt(m.entry,2)}</span> · ` +
+        `Margen: <span class="mono">${fmt(m.margin,2)}</span> · ` +
+        `x<span class="mono">${fmt(m.lev,0)}</span> · ` +
+        `Nocional: <span class="mono">${fmt(m.notional,2)}</span>`;
+    }
+
+    function renderBar(m, price){
+      // bar is normalized between minPrice and maxPrice
+      const t = clamp((price - m.minPrice) / (m.maxPrice - m.minPrice), 0, 1);
+      $("barFill").style.width = `${(t*100).toFixed(2)}%`;
+
+      // marks: LIQ (if valid), entry, target
+      const pos = (p)=> clamp((p - m.minPrice)/(m.maxPrice - m.minPrice), 0, 1) * 100;
+
+      const liqPos = m.liqValid ? pos(m.liqPrice) : 0;
+      const entryPos = pos(m.entry);
+      const targetPos = pos(m.target);
+
+      $("markLiq").style.left = `${liqPos}%`;
+      $("markEntry").style.left = `${entryPos}%`;
+      $("markTarget").style.left = `${targetPos}%`;
+
+      $("labLiq").style.left = `${liqPos}%`;
+      $("labEntry").style.left = `${entryPos}%`;
+      $("labTarget").style.left = `${targetPos}%`;
+
+      $("labLiq").textContent = m.liqValid ? `LIQ ${fmt(m.liqPrice,0)}` : "LIQ —";
+      $("labEntry").textContent = `ENT ${fmt(m.entry,0)}`;
+      $("labTarget").textContent = `OBJ ${fmt(m.target,0)}`;
+    }
+
+    function renderSim(m, price){
+      const r = m.pnlAt(price);
+      const isProfit = r.pnlNet >= 0;
+
+      $("simPriceLabel").textContent = fmt(price,2);
+
+      $("pnlSim").textContent = `${fmt(r.pnlNet,2)} USDT`;
+      setColorClass($("pnlSim"), isProfit);
+
+      $("roeSim").textContent = fmtRatePct(r.roeNet,2);
+      setColorClass($("roeSim"), isProfit);
+
+      const liqWarn =
+        (m.liqValid && ((side==="long" && price <= m.liqPrice) || (side==="short" && price >= m.liqPrice)))
+          ? `<span style="color:var(--warn);font-weight:900">⚠ Cerca de LIQ</span> · `
+          : "";
+
+      $("simNote").innerHTML =
+        `${liqWarn}Mov: <span class="mono">${fmtSignedPct(r.movePct,2)}</span> · ` +
+        `PnL bruto: <span class="mono">${fmt(r.pnlGross,2)}</span> · ` +
+        `Costes: <span class="mono">${fmt(r.fees + r.slipCost,4)}</span> · ` +
+        `Funding: <span class="mono">${fmt(r.funding,4)}</span>`;
+
+      renderBar(m, price);
+    }
+
+    function renderAll(){
+      const m = compute();
+      last = m;
+
+      if(!m.ok){
+        $("pnlTarget").textContent = "—";
+        $("metaTarget").textContent = m.error;
+        $("liqPrice").textContent = "—";
+        $("metaLiq").textContent = "";
+        $("metaSummary").textContent = "";
+        $("simPriceLabel").textContent = "—";
+        $("pnlSim").textContent = "—";
+        $("roeSim").textContent = "—";
+        $("simNote").textContent = m.error;
+        $("fineNote").textContent = "";
+        $("barFill").style.width = "0%";
+        return;
+      }
+
+      renderHero(m);
+
+      // set slider centered on target for a sensible default
+      setSliderToPrice(m.minPrice, m.maxPrice, m.target);
+      renderSim(m, m.target);
+
+      $("fineNote").innerHTML =
+        `Incluye fees/slippage/funding según configuración. ` +
+        `Funding total: <span class="mono" style="color:${m.funding>=0?"var(--buy)":"var(--sell)"}">${fmt(m.funding,4)} USDT</span> ` +
+        `(periodos: <span class="mono">${fmt(m.periods,2)}</span>).`;
+    }
+
+    // Events: live update
+    document.querySelectorAll("input,select").forEach(el=>{
+      el.addEventListener("input", renderAll);
+      el.addEventListener("change", renderAll);
+    });
+
+    // ✅ slider: input actualiza PnL; change fija objetivo
+    $("simPrice").addEventListener("input", ()=>{
+      if(sliderLock) return;
+      if(!last || !last.ok) return;
+      const price = sliderToPrice(last.minPrice, last.maxPrice);
+      renderSim(last, price);
+    });
+    $("simPrice").addEventListener("change", ()=>{
+      if(!last || !last.ok) return;
+      const price = sliderToPrice(last.minPrice, last.maxPrice);
+      $("target").value = (Math.round(price*100)/100).toString();
+      renderAll();
+    });
+
+    $("btnReset").addEventListener("click", ()=>{
+      setSide("long");
+      $("entry").value = 50000;
+      $("target").value = 52000;
+      $("margin").value = 100;
+      $("lev").value = 10;
+
+      $("marginMode").value = "isolated";
+      $("buffer").value = 0;
+      $("mmr").value = 0.005;
+      $("slipBps").value = 0;
+      $("feeMode").value = "taker";
+      $("takerFee").value = 0.06;
+      $("makerFee").value = 0.02;
+      $("holdingH").value = 8;
+      $("fundInterval").value = "8";
+      $("fundRate").value = 0.01;
+      $("fundDir").value = "pay";
+      $("simRangePct").value = 25;
+
+      renderAll();
+    });
+
+    // init
+    renderAll();
+  </script>
+</body>
+</html>
